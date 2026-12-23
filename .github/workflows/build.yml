@@ -12,8 +12,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - run: gradle assembleDebug
+      - name: Build
+        run: |
+          find . -type f -not -path './.git/*'
+          if [ -z "$(find . -name settings.gradle)" ]; then
+            z=$(find . -name '*.zip' | head -n 1)
+            if [ -n "$z" ]; then unzip -o "$z"; fi
+          fi
+          f=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$f" ]; then echo "Upload HideFinaGallery.zip to the repo"; exit 1; fi
+          cd "$(dirname "$f")"
+          if [ ! -f src/main/java/dev/hidegallery/Hook.java ]; then echo "Folders were flattened: upload the zip instead"; exit 1; fi
+          gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: HideFinaGallery
-          path: build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
